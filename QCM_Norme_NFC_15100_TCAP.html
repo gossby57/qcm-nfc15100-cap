@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QCM NF C 15-100 – Terminale CAP</title>
+
+<style>
+body { font-family: Arial, sans-serif; background:#f4f6fa; margin:0; }
+header { background:#111; color:#fff; padding:15px; }
+main { max-width:1000px; margin:20px auto; padding:10px; }
+.card { background:#fff; padding:15px; border-radius:10px; margin-bottom:15px; box-shadow:0 5px 15px rgba(0,0,0,0.08); }
+.q { font-weight:bold; margin-bottom:8px; }
+.answers label { display:block; padding:8px; border:1px solid #ddd; border-radius:8px; margin-top:6px; cursor:pointer; }
+.answers label:hover { background:#f0f0f0; }
+button { padding:10px 15px; border:none; border-radius:8px; font-weight:bold; cursor:pointer; }
+button:disabled { opacity:0.5; cursor:not-allowed; }
+.primary { background:#111; color:#fff; }
+.secondary { background:#ddd; }
+input[type="text"], input[type="date"] {
+  width:100%; padding:10px; border-radius:8px; border:1px solid #ccc;
+}
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+.result { font-weight:bold; }
+</style>
+</head>
+
+<body>
+<header>
+<h2>QCM NF C 15-100 – Terminale CAP Électricien</h2>
+<p>Résultat uniquement – correction faite en classe</p>
+</header>
+
+<main>
+
+<!-- IDENTITÉ -->
+<div class="card">
+<h3>Identité de l’élève</h3>
+<div class="grid">
+  <input id="nom" type="text" placeholder="Nom">
+  <input id="prenom" type="text" placeholder="Prénom">
+  <input id="date" type="date">
+</div>
+</div>
+
+<!-- ACTIONS -->
+<div class="card">
+<button class="secondary" onclick="resetAll()">Réinitialiser</button>
+<button id="btnResult" class="primary" onclick="showResult()" disabled>
+Voir mon résultat (envoyer par mail)
+</button>
+<p id="progress">0 / 21 répondues</p>
+</div>
+
+<div class="card result" id="result">
+Réponds à toutes les questions puis clique sur « Voir mon résultat ».
+</div>
+
+<!-- QCM -->
+<div id="quiz"></div>
+
+</main>
+
+<script>
+const TEACHER_EMAIL = "gokhan.ozay@ac-strasbourg.fr";
+
+const questions = [
+{q:"1) Date de publication de la révision NF C 15-100 ?", c:["23 août 2023","23 août 2024","23 août 2025","1er janvier 2024"], a:1},
+{q:"2) Durée de la période de recouvrement ?", c:["6 mois","12 mois","18 mois","24 mois"], a:1},
+{q:"3) Application de la révision si le chantier est :", c:["Antérieur au 23/08/2024","Postérieur au 23/08/2024","Entre 2022 et 2023","Après 2026"], a:1},
+{q:"4) Couleur du conducteur de protection :", c:["Bleu","Rouge","Vert-jaune","Noir"], a:2},
+{q:"5) Boucle en fond de fouille :", c:["Meilleure résistance","Pire qu’un piquet","Identique","Non mesurable"], a:0},
+{q:"6) Terre élevée → différentiel :", c:["Moins sensible","Plus sensible","Sans influence","Toujours 300 mA"], a:1},
+{q:"7) Minimum d’ID en logement :", c:["1 ID 30 mA","2 ID 30 mA dont 1 type A","3 ID 300 mA","2 DD"], a:1},
+{q:"8) Circuits sous type A :", c:["Lumières","Plaques + LL","Volets","Chauffage"], a:1},
+{q:"9) Circuits max par ID :", c:["4","6","8","12"], a:2},
+{q:"10) Calcul intensité aval :", c:["1×convecteurs + 0,5×autres","0,5×convecteurs","1×tout","0,5×tout"], a:0},
+{q:"11) Protection surintensité :", c:["Fusibles autorisés","Disjoncteur obligatoire","Aucune","Différentiel seul"], a:1},
+{q:"12) Éclairage :", c:["1,5 mm² – 16 A","2,5 mm² – 20 A","1,5 mm² – 10 A","6 mm² – 32 A"], a:0},
+{q:"13) Points lumineux max :", c:["6","8","10","12"], a:1},
+{q:"14) Prise commandée :", c:["Circuit prises","Point lumineux","Circuit dédié","RJ45"], a:1},
+{q:"15) Prises 2,5 mm² 20 A :", c:["6","8","10","12"], a:3},
+{q:"16) Cuisine > 4 m² :", c:["3 prises","6 prises dédiées","7 prises","12 prises"], a:1},
+{q:"17) Volets roulants :", c:["Aucun circuit","Circuit dédié","Éclairage","TBTS"], a:1},
+{q:"18) ETEL :", c:["Chauffage","Tableau + communication","Cuisine","Compteur seul"], a:1},
+{q:"19) Réserve tableau logement :", c:["10 %","15 %","20 %","30 %"], a:2},
+{q:"20) Salle de bain hors volume 2 :", c:["Interdit","Aucune limitation","12 V","Prise rasoir"], a:1},
+{q:"21) IRVE :", c:["Circuit prises","Circuit dédié","Éclairage","RJ45"], a:1}
+];
+
+let answers = {};
+
+function render() {
+  const quiz = document.getElementById("quiz");
+  quiz.innerHTML = "";
+  questions.forEach((q,i)=>{
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = `<div class="q">${q.q}</div>`;
+    const aDiv = document.createElement("div");
+    aDiv.className = "answers";
+    q.c.forEach((c,j)=>{
+      const label = document.createElement("label");
+      label.innerHTML = `<input type="radio" name="q${i}" value="${j}"> ${c}`;
+      label.querySelector("input").onchange = ()=>{
+        answers[i]=j;
+        updateProgress();
+      };
+      aDiv.appendChild(label);
+    });
+    div.appendChild(aDiv);
+    quiz.appendChild(div);
+  });
+}
+
+function updateProgress(){
+  document.getElementById("progress").innerText =
+    Object.keys(answers).length + " / 21 répondues";
+  checkIdentity();
+}
+
+function checkIdentity(){
+  const ok = nom.value && prenom.value && date.value &&
+             Object.keys(answers).length===21;
+  btnResult.disabled = !ok;
+}
+
+function showResult(){
+  let score = 0;
+  questions.forEach((q,i)=>{ if(answers[i]==q.a) score++; });
+  const percent = Math.round(score/21*100);
+
+  document.getElementById("result").innerText =
+    `Résultat : ${score} / 21 (${percent} %)`;
+
+  const body =
+`Élève : ${prenom.value} ${nom.value}
+Date : ${date.value}
+
+Score : ${score}/21 (${percent}%)
+
+Réponses :
+${Object.keys(answers).map(i=>"Q"+(parseInt(i)+1)+": "+String.fromCharCode(65+answers[i])).join(" | ")}
+`;
+
+  window.location.href =
+    `mailto:${TEACHER_EMAIL}?subject=Résultat QCM NF C 15-100&body=${encodeURIComponent(body)}`;
+}
+
+function resetAll(){
+  answers = {};
+  nom.value = ""; prenom.value = ""; 
+  date.valueAsDate = new Date();
+  render();
+  updateProgress();
+  result.innerText = "Réinitialisé.";
+}
+
+date.valueAsDate = new Date();
+render();
+</script>
+<footer style="text-align:center; font-size:12px; color:#666; margin:20px 0;">
+  © Gökhan Ozay – Lycée Haute Bruche – QCM NF C 15-100
+</footer>
+
+</body>
+</html>
